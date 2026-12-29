@@ -1,15 +1,19 @@
-# Mapping land cover with Sentinel-2
+# Al-Qassim land cover with Sentinel-2
 
-Can a neural network distinguish crops, grassland and other land-cover classes in locations it has never seen? This project trains a separate PyTorch classifier for Al-Qassim and the Po Valley. It keeps pixels in the same 3 km block together when splitting the data.
+How well does a classifier work on places it has never seen? This PyTorch project keeps all pixels in each 3 km block together during splitting. It uses February and August satellite bands, vegetation and water indices, and terrain features to classify seven types of land cover.
 
-## Results on held-out blocks
+## What the spatial test revealed
 
-| Region | Baseline validation macro F1 | Tuned validation macro F1 | Test macro F1 | Course boosting reference |
-|---|---:|---:|---:|---:|
-| [Al-Qassim](reports/qassim/model_card.md) | 0.7448 | 0.7468 | 0.790 | 0.771 |
-| [Po Valley](reports/po_valley/model_card.md) | 0.7752 | 0.7855 | 0.844 | 0.840 |
+On 1,511 pixels in 35 held-out blocks, the network reached **0.790 macro F1** against a course gradient boosting reference of 0.771. Water scored 0.943 F1 on only 26 examples. Shrubland was the hardest class, with 0.519 F1 and 0.452 recall. A single score hides that difference.
 
-Both tests covered 35 spatial blocks. The Po Valley gap of 0.004 gives little reason to prefer one model based on this split alone. Bare ground had the lowest Po Valley F1 at 0.693. The models use WorldCover labels for 2021, so these scores measure agreement with that product.
+The baseline validation score was 0.7448. Optuna selected a three-layer network with 512 units per layer at 0.7468 validation macro F1. The final fit used 6,139 pixels for 96 epochs. [Model card](reports/qassim/model_card.md) · [Selected settings](reports/qassim/best_config.json)
+
+## Related experiments
+
+This repository hosts the shared training code for three Tuwaiq Academy studies. Each study answers a different question.
+
+- [Po Valley tuning](https://github.com/FahadZalsabhan/po-valley-tuning) compares 20 Optuna trials in northern Italy.
+- [Optimizer experiment](https://github.com/FahadZalsabhan/neural-network-optimizers) fixes the architecture and compares update rules over three seeds.
 
 ## Run without the course data
 
@@ -22,21 +26,20 @@ uv run pytest -q
 
 ## Reproduce an experiment
 
-The original satellite tables and trained weights are excluded. Place an authorized copy of `qassim_landcover_2021.csv` or `po_valley_landcover_2021.csv` under `data/`. The [feature module](qassim_nn/features.py) defines the inputs. Training also needs projected coordinates `x` and `y` in meters and a `label` column.
+The original satellite tables and trained weights are excluded. Place an authorized copy of `qassim_landcover_2021.csv` under `data/`. The [feature module](qassim_nn/features.py) defines the inputs. Training also needs projected coordinates `x` and `y` in meters and a `label` column.
 
 ```sh
-uv run python -m qassim_nn.train --config configs/po_valley.toml --name po_valley --seed 0
-uv run python -m qassim_nn.tune --config configs/po_valley.toml --trials 20
-uv run python -m qassim_nn.evaluate --config configs/po_valley.toml --best runs/po_valley/best_config.json
-uv run python -m qassim_nn.predict data/sample_pixels.csv --models models/po_valley --out predictions.csv
+uv run python -m qassim_nn.train --config configs/base.toml --name base --seed 0
+uv run python -m qassim_nn.tune --config configs/base.toml --trials 20
+uv run python -m qassim_nn.evaluate --config configs/base.toml --best runs/base/best_config.json
+uv run python -m qassim_nn.predict data/sample_pixels.csv --models models/base --out predictions.csv
 ```
 
-For inference supply your own unlabeled CSV with the same input columns. For Al-Qassim replace `po_valley` with `base` in the commands. Keep each region's weights and fitted preprocessing together. Load artifacts only from trusted sources.
+For inference supply your own unlabeled CSV with the same input columns. Keep each region's weights and fitted preprocessing together. Load artifacts only from trusted sources.
 
 ## Design choices
 
 - [Data splits](qassim_nn/data.py) isolate test blocks before validation. Preprocessing learns medians, scales and categories on fitting rows.
 - [Optuna](qassim_nn/tune.py) selects width, depth, dropout, learning rate and weight decay by validation macro F1. The final fit uses the selected epoch count.
-- [Optimizer study](optimizers.ipynb) compares three seeds on Po Valley validation blocks. Install Matplotlib and Jupyter separately for this optional notebook.
 
-Adapted from Tuwaiq Academy's deep learning coursework. The model cards record the original course runs. The public code separates artifacts by region and adds a synthetic smoke test.
+The course labels come from WorldCover 2021. Performance outside the region and year remains untested.
