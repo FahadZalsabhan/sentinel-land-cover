@@ -1,0 +1,22 @@
+[project]
+name = "qassim-nn"
+version = "1.0.0"
+description = "Train, tune and evaluate a land-cover neural network (Week 07)"
+requires-python = ">=3.11"
+
+dependencies = [
+    "torch>=2.6",
+    "scikit-learn>=1.6",
+    "pandas>=2.2",
+    "numpy>=1.26",
+    "optuna>=4.0",
+    "skops>=0.11",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+[tool.uv.workspace]
+members = []

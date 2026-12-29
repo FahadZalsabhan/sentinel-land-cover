@@ -1,0 +1,21 @@
+[data]
+region = "Po Valley"
+table = "data/po_valley_landcover_2021.csv"
+block_m = 3000
+test_seed = 42
+val_seed = 0
+
+[model]
+hidden = [256, 256]
+dropout = 0.3
+
+[train]
+lr = 0.001
+weight_decay = 0.1
+batch_size = 128
+epochs = 150
+patience = 30
+
+[reference]
+model = "Gradient boosting (reference)"
+test_macro_f1 = 0.840
